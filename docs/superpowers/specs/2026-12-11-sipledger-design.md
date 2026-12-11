@@ -1,7 +1,7 @@
 # SipLedger — V1 Design Specification
 
 **Date:** 2026-12-11
-**Status:** Draft awaiting approval
+**Status:** Approved
 **Workspace:** `c:\Users\syadh\Documents\SipLedger`
 
 ---

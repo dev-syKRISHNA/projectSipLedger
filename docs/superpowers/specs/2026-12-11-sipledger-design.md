@@ -12,8 +12,8 @@ Official Indian state government liquor price lists—starting with Kerala's KSB
 
 **SipLedger** turns official state-by-state government liquor price lists into an instant, filterable web app and layers three high-value experiences on top:
 1. **Multi-state official catalog:** Know every bottle available in a state, its official MRP by size, and which states carry a given liquor.
-2. **Grounded, contextual reviews:** Short, readable peer reviews with tasting notes and context tags (mood, company, time/occasion), clearly separating verified industry professionals (**Servers**) from everyday buyers (**Consumers**).
-3. **Two-tier cocktail & mocktail recipe book:** Top-level featured recipes published by verified **Servers** (built for direct collaboration with bartenders, whisky makers, and liquor educators/influencers such as Chandan Mendiratta / `@mixitupwithmendi`), plus bottle-specific **Community Recipes** posted by users and ranked by simple likes.
+2. **Grounded, contextual reviews:** Short, readable peer reviews with tasting notes and context tags (mood, company, time/occasion), clearly separating verified industry professionals (**Curators**) from everyday buyers (**Members**).
+3. **Two-tier cocktail & mocktail recipe book:** Top-level featured recipes published by verified **Curators** (built for direct collaboration with bartenders, whisky makers, and liquor educators/influencers such as Chandan Mendiratta / `@mixitupwithmendi`), plus bottle-specific **Community Recipes** posted by users and ranked by simple likes.
 
 **Business & product intent:**
 - **Members-only (login-gated) from day one:** The catalog, reviews, and recipes are accessible only to logged-in users so the platform preserves value for future monetization and creator collaborations.
@@ -27,10 +27,10 @@ Official Indian state government liquor price lists—starting with Kerala's KSB
 ### Goals (Version 1)
 - **Login-gated members-only access:** Only the public landing page, Sign In, and Sign Up routes are accessible without authentication. All catalog, bottle, recipe, favorite, profile, and admin pages and APIs enforce server-side authentication.
 - **Simple zero-cost auth with age verification:** Email + Password sign-up/sign-in (plus optional Google OAuth ready via env vars) requiring Date of Birth (`dateOfBirth`) and legal drinking age confirmation before account activation (enforced server-side against the user's selected state's legal drinking age, e.g., 23 for Kerala, 21 default).
-- **Strict three-role governance (`CONSUMER`, `SERVER`, `ADMIN`):**
-  - **Consumer (default):** Browse/filter catalog, view state prices, manage own profile, save favorites, write/edit short reviews (with tasting notes + mood/company/time tags), post bottle-specific community recipes, and like/unlike recipes.
-  - **Server (verified pro, promoted by Admin):** All Consumer capabilities + verified **Server** badge, reviews highlighted in a dedicated Server section, publish **Top-level Featured Cocktail & Mocktail Recipes**, and manage their own public creator profile (`name`, `handle`, `bio`, optional `avatarUrl`).
-  - **Admin (strictly governance only):** Does **not** author reviews or recipes on behalf of creators. Governs the platform via `/admin`: upload & diff-preview state price-list PDFs, clean up Master Bottle metadata / merge duplicate bottles, promote/revoke `SERVER` badges, and moderate/remove abusive reviews or recipes.
+- **Strict three-role governance (`MEMBER`, `CURATOR`, `ADMIN`):**
+  - **Member (default):** Browse/filter catalog, view state prices, manage own profile, save favorites, write/edit short reviews (with tasting notes + mood/company/time tags), post bottle-specific community recipes, and like/unlike recipes.
+  - **Curator (verified pro, promoted by Admin):** All Member capabilities + verified **Curator** badge, reviews highlighted in a dedicated Curator section, publish **Top-level Featured Cocktail & Mocktail Recipes**, and manage their own public creator profile (`name`, `handle`, `bio`, optional `avatarUrl`).
+  - **Admin (strictly governance only):** Does **not** author reviews or recipes on behalf of creators. Governs the platform via `/admin`: upload & diff-preview state price-list PDFs, clean up Master Bottle metadata / merge duplicate bottles, promote/revoke `CURATOR` badges, and moderate/remove abusive reviews or recipes.
 - **Master Liquor vs. State Price Listing separation:**
   - `Bottle` (Master Liquor) holds canonical drink identity, category, optional curated tasting notes/occasions, aggregated community tags/ratings, and linked reviews & recipes.
   - `StateListing` holds state-specific rows imported from government PDFs (state, list type, product code, raw description, size in ml, strength/proof, MRP, previous MRP, active flag, price list date).
@@ -45,7 +45,7 @@ Official Indian state government liquor price lists—starting with Kerala's KSB
 - Alcohol sales, ordering, delivery, or live retail store stock checks.
 - Government-ID KYC (Aadhaar/DigiLocker) age verification (V1 uses server-validated Date of Birth + explicit legal-age declaration).
 - Cloud image upload storage (S3/R2/Vercel Blob) or transactional email sending (verification/forgot-password emails deferred until pre-launch).
-- Public self-serve "Apply for Server Badge" application workflows.
+- Public self-serve "Apply for Curator Badge" application workflows.
 - Live PDF parsers for states beyond Kerala BEVCO in V1 (schema and parser interface are multi-state ready; additional states plug in cleanly later).
 - Social feeds, DMs, comment threads on reviews/recipes, or native mobile apps.
 - Batch AI-generation of tasting notes for obscure regional brands.
@@ -103,11 +103,11 @@ SipLedger/
 │   │   ├── verify-age/page.tsx   # Age-verification onboarding gate (for OAuth signups missing DOB)
 │   │   ├── (app)/                # Authenticated app layout (nav, disclaimer footer, user menu)
 │   │   │   ├── catalog/          # Default logged-in home: instant multi-filter catalog
-│   │   │   ├── bottles/[slug]/   # Bottle detail: state prices, Server & Consumer reviews, Community recipes
-│   │   │   ├── recipes/          # Two-tier Recipe Book (Top: By Servers; Below: Community Picks)
+│   │   │   ├── bottles/[slug]/   # Bottle detail: state prices, Curator & Member reviews, Community recipes
+│   │   │   ├── recipes/          # Two-tier Recipe Book (Top: By Curators; Below: Community Picks)
 │   │   │   ├── favorites/        # Saved bottles
 │   │   │   ├── settings/profile/ # Self-service profile editor (name, handle, bio, avatarUrl)
-│   │   │   └── admin/            # Admin governance panel (PDF Import, Bottle Cleanup, Server Badges, Moderation)
+│   │   │   └── admin/            # Admin governance panel (PDF Import, Bottle Cleanup, Curator Badges, Moderation)
 │   │   └── api/                  # Auth, catalog, bottles, reviews, recipes, likes, favorites, profile, admin endpoints
 │   ├── components/               # Flat, focused UI components (CatalogFilters, BottleCard, ReviewCard, RecipeCard, etc.)
 │   └── lib/
@@ -124,7 +124,7 @@ SipLedger/
 
 - **`User`**:
   - `id`, `name`, `email` (unique), `passwordHash?`, `handle?` (unique), `bio?`, `avatarUrl?`
-  - `role`: enum `CONSUMER | SERVER | ADMIN` (default `CONSUMER`)
+  - `role`: enum `MEMBER | CURATOR | ADMIN` (default `MEMBER`)
   - `dateOfBirth` (`DateTime?`), `homeStateCode` (`String`, default `"KL"`), `ageVerifiedAt` (`DateTime?`)
   - `createdAt`, `updatedAt`
 - **`State`**:
@@ -134,7 +134,7 @@ SipLedger/
   - Curated (Admin-editable) metadata: `curatedTastingNotes` (`String[]`), `curatedOccasions` (`String[]`)
   - Cached community aggregates *(our call — updated transactionally on review writes for instant catalog filtering/sorting)*:
     - `communityTastingNotes` (`String[]`), `communityMoodTags` (`String[]`), `communityCompanyTags` (`String[]`), `communityTimeTags` (`String[]`)
-    - `avgRating` (`Float?`), `reviewCount` (`Int`, default `0`), `serverReviewCount` (`Int`, default `0`)
+    - `avgRating` (`Float?`), `reviewCount` (`Int`, default `0`), `curatorReviewCount` (`Int`, default `0`)
   - `createdAt`, `updatedAt`
 - **`StateListing`**:
   - `id`, `bottleId` (FK → `Bottle`), `stateCode` (FK → `State`)
@@ -151,8 +151,8 @@ SipLedger/
 - **`Recipe`**:
   - `id`, `title`, `slug` (unique)
   - `drinkType`: enum `COCKTAIL | MOCKTAIL`
-  - `tier`: enum `SERVER_FEATURED | COMMUNITY` (enforced server-side: only `SERVER` users can create `SERVER_FEATURED`)
-  - `bottleId?` (FK → `Bottle`; required for `COMMUNITY`, optional for `SERVER_FEATURED`—especially mocktails)
+  - `tier`: enum `CURATOR_FEATURED | COMMUNITY` (enforced server-side: only `CURATOR` users can create `CURATOR_FEATURED`)
+  - `bottleId?` (FK → `Bottle`; required for `COMMUNITY`, optional for `CURATOR_FEATURED`—especially mocktails)
   - `authorId` (FK → `User`)
   - `summary`, `ingredients` (`Json` array of `{ name, amount, isHomeMixer }`), `steps` (`String[]`), `homeMixers` (`String[]`), `prepMinutes?`, `imageUrl?`
   - `likeCount` (`Int`, default `0`, updated transactionally with `RecipeLike`)
@@ -166,7 +166,7 @@ SipLedger/
 ## 6. Key Flows & Screen Sketches
 
 ### 1. Public Landing (`/`) & Auth (`/login`, `/signup`, `/verify-age`)
-- Public landing explains SipLedger in 3 crisp points (Official State Prices, Server + Peer Notes, Practical Recipes) with Sign In / Join Free CTAs.
+- Public landing explains SipLedger in 3 crisp points (Official State Prices, Curator + Member Notes, Practical Recipes) with Sign In / Join Free CTAs.
 - Sign Up collects `Name`, `Email`, `Password`, `Date of Birth`, `Home State` (default Kerala), and legal drinking age checkbox. Server validates age ≥ state's legal drinking age before allowing account creation.
 - Any unauthenticated request to `/catalog`, `/bottles/*`, `/recipes`, `/favorites`, `/settings/*`, `/admin`, or protected `/api/*` redirects to `/login` (or returns `401` on API).
 
@@ -185,7 +185,7 @@ SipLedger/
 | | [Category Icon]  WHISKY   |  | [Category Icon]  RUM      |      |
 | | Jameson Irish Whiskey     |  | Old Monk XXX Rum          |      |
 | | ₹2,150 · 750ml (₹287/100ml|  | ₹640 · 750ml (₹85/100ml)  |      |
-| | ★ 4.6 (18) · Server Noted |  | ★ 4.4 (52) · ↓ ₹20        |      |
+| | ★ 4.6 (18) · Curator Noted|  | ★ 4.4 (52) · ↓ ₹20        |      |
 | | Available: [KL]           |  | Available: [KL]           |      |
 | +---------------------------+  +---------------------------+      |
 +-------------------------------------------------------------------+
@@ -195,25 +195,25 @@ SipLedger/
 ### 3. Bottle Detail (`/bottles/[slug]`)
 - Header with bottle name, category, available-state badges, favorite toggle, and clean category graphic (or optional `imageUrl`).
 - **Official Prices Table** grouped by state and bottle size (`180ml`, `375ml`, `500ml`, `750ml`, `1000ml`), showing official MRP, price per 100ml, proof/strength, last-updated date, and price change badge (`↓ ₹X` / `↑ ₹X`) when `previousMrp` differs.
-- **Tasting Notes & Vibe:** Curated & Server-reported notes first, followed by community consensus tags; un-enriched bottles display *"No tasting notes yet—be the first to review."*
+- **Tasting Notes & Vibe:** Admin-curated & Curator-reported notes first, followed by community consensus tags; un-enriched bottles display *"No tasting notes yet—be the first to review."*
 - **Reviews:**
-  - **By Servers** section pinned at the top with verified **Server** badge + creator handle.
-  - **By Consumers** section below.
+  - **By Curators** section pinned at the top with verified **Curator** badge + creator handle.
+  - **By Members** section below.
   - Inline **"Write / Edit Your Review"** form (1–5 stars, short text, pick/add tasting notes + mood/company/time tags).
 - **Community Recipes for this Bottle:** Ranked by `likeCount` descending, with one-click toggleable Like button and inline **"Post a Recipe for this Bottle"** form.
 
 ### 4. Two-Tier Recipe Book (`/recipes`)
 - Filter bar: **Cocktails / Mocktails**, **Everyday Home Mixers** (Coke, Ginger Ale, Soda, Lime, Coffee, Orange Juice, etc.), and **Base Spirit**.
-- **Top Section — By Servers:** Featured cocktails & mocktails published directly by verified `SERVER` accounts (with Server badge, handle, linked bottle if cocktail). Verified `SERVER` users see a **"Publish Server Recipe"** button; Admins do not post here.
+- **Top Section — By Curators:** Featured cocktails & mocktails published directly by verified `CURATOR` accounts (with Curator badge, handle, linked bottle if cocktail). Verified `CURATOR` users see a **"Publish Curator Recipe"** button; Admins do not post here.
 - **Lower Section — Community Picks:** Highest-liked bottle-specific recipes across the community, each linking back to its bottle page.
 
 ### 5. Self-Service Profile (`/settings/profile`)
-- Allows Consumers and Servers to edit `name`, `handle` (e.g., `@mixitupwithmendi`), short `bio`, and optional pasted `avatarUrl`, and shows their current role badge.
+- Allows Members and Curators to edit `name`, `handle` (e.g., `@mixitupwithmendi`), short `bio`, and optional pasted `avatarUrl`, and shows their current role badge.
 
 ### 6. Admin Governance Panel (`/admin` — `ADMIN` Role Only)
 - **Tab 1 — Import State Price List:** Select `State` (`Kerala - BEVCO`) + `List Type` (`IMFL`, `BEER_WINE`, `FMFL`, `ALL`), upload PDF → runs deterministic parser & dry-run diff → displays counts & preview table (`Price Updates`, `New Bottles`, `Marked Unavailable`, `Flagged Rows`) → click **Confirm Import** to execute transactionally and log to `ImportLog`.
 - **Tab 2 — Master Bottle Cleanup:** Search bottles, edit clean display name, category, `curatedTastingNotes`, `curatedOccasions`, optional `imageUrl`, and merge duplicate Master Bottles (re-pointing all `StateListing`, `Review`, `Recipe`, and `FavoriteBottle` rows safely).
-- **Tab 3 — Server Badges & Moderation:** Search users to promote/revoke `SERVER` role in one click; moderate/delete flagged or spam reviews and recipes.
+- **Tab 3 — Curator Badges & Moderation:** Search users to promote/revoke `CURATOR` role in one click; moderate/delete flagged or spam reviews and recipes.
 
 ---
 
@@ -222,7 +222,7 @@ SipLedger/
 1. **List-type scoped PDF imports (`IMFL | BEER_WINE | FMFL | ALL`):** Prevents uploading one Kerala BEVCO category PDF from accidentally marking bottles in another category unavailable.
 2. **Cached community tag & rating rollups on `Bottle`:** Keeps `/catalog` filtering and sorting fast in SQL while combining Admin-curated tags and user-submitted review tags cleanly.
 3. **Auth.js v5 with Email/Password + optional Google OAuth, no email-sending service in V1:** Keeps V1 zero-cost while enforcing server-side DOB age verification on signup (and via `/verify-age` for Google signups); transactional email verification/reset can be added cleanly before public launch.
-4. **Self-service profile screen (`/settings/profile`):** Lets Servers and Consumers set their own `@handle`, `bio`, and optional `avatarUrl` since Admin strictly governs rather than authoring creator content.
+4. **Self-service profile screen (`/settings/profile`):** Lets Curators and Members set their own `@handle`, `bio`, and optional `avatarUrl` since Admin strictly governs rather than authoring creator content.
 5. **Starter Kerala seed dataset alongside the real `kerala-bevco` PDF parser:** Lets you test the entire app end-to-end immediately, then verify/refine the parser directly against the downloaded Kerala BEVCO PDF.
 
 ---

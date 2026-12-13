@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  MEMBER
+  CURATOR
+  ADMIN
+}
+
+enum BottleCategory {
+  WHISKY
+  BRANDY
+  RUM
+  VODKA
+  GIN
+  BEER
+  WINE
+  LIQUEUR
+  OTHER
+}
+
+enum ListType {
+  IMFL
+  BEER_WINE
+  FMFL
+  ALL
+}
+
+enum DrinkType {
+  COCKTAIL
+  MOCKTAIL
+}
+
+enum RecipeTier {
+  CURATOR_FEATURED
+  COMMUNITY
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String?
+  handle        String?   @unique
+  bio           String?
+  avatarUrl     String?
+  role          UserRole  @default(MEMBER)
+  dateOfBirth   DateTime?
+  homeStateCode String    @default("KL")
+  ageVerifiedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  reviews         Review[]
+  recipes         Recipe[]
+  recipeLikes     RecipeLike[]
+  favoriteBottles FavoriteBottle[]
+  importLogs      ImportLog[]
+}
+
+model State {
+  code             String    @id
+  name             String
+  authorityName    String
+  legalDrinkingAge Int       @default(21)
+  lastImportedAt   DateTime?
+
+  listings   StateListing[]
+  importLogs ImportLog[]
+}
+
+model Bottle {
+  id                    String         @id @default(cuid())
+  slug                  String         @unique
+  name                  String
+  normalizedName        String
+  category              BottleCategory
+  subCategory           String?
+  description           String?
+  imageUrl              String?
+  curatedTastingNotes   String[]       @default([])
+  curatedOccasions      String[]       @default([])
+  communityTastingNotes String[]       @default([])
+  communityMoodTags     String[]       @default([])
+  communityCompanyTags  String[]       @default([])
+  communityTimeTags     String[]       @default([])
+  avgRating             Float?
+  reviewCount           Int            @default(0)
+  curatorReviewCount    Int            @default(0)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  listings    StateListing[]
+  reviews     Review[]
+  recipes     Recipe[]
+  favoritedBy FavoriteBottle[]
+
+  @@index([normalizedName])
+}
+
+model StateListing {
+  id             String    @id @default(cuid())
+  bottleId       String
+  stateCode      String
+  listType       ListType  @default(ALL)
+  productCode    String
+  rawDescription String
+  sizeMl         Int
+  strengthProof  Float?
+  mrp            Int
+  previousMrp    Int?
+  isActive       Boolean   @default(true)
+  priceListDate  DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  bottle Bottle @relation(fields: [bottleId], references: [id], onDelete: Cascade)
+  state  State  @relation(fields: [stateCode], references: [code], onDelete: Cascade)
+
+  @@unique([stateCode, productCode])
+  @@index([stateCode, isActive, mrp])
+  @@index([stateCode, listType, isActive])
+  @@index([bottleId, stateCode])
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  bottleId     String
+  userId       String
+  rating       Int
+  body         String
+  tastingNotes String[] @default([])
+  moodTags     String[] @default([])
+  companyTags  String[] @default([])
+  timeTags     String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bottle Bottle @relation(fields: [bottleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bottleId, userId])
+}
+
+model Recipe {
+  id          String     @id @default(cuid())
+  title       String
+  slug        String     @unique
+  drinkType   DrinkType
+  tier        RecipeTier
+  bottleId    String?
+  authorId    String
+  summary     String
+  ingredients Json
+  steps       String[]   @default([])
+  homeMixers  String[]   @default([])
+  prepMinutes Int?
+  imageUrl    String?
+  likeCount   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  bottle Bottle?      @relation(fields: [bottleId], references: [id], onDelete: SetNull)
+  author User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes  RecipeLike[]
+
+  @@index([tier, likeCount])
+  @@index([bottleId, likeCount])
+}
+
+model RecipeLike {
+  userId    String
+  recipeId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+}
+
+model FavoriteBottle {
+  userId    String
+  bottleId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bottle Bottle @relation(fields: [bottleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, bottleId])
+}
+
+model ImportLog {
+  id               String   @id @default(cuid())
+  stateCode        String
+  listType         ListType
+  fileName         String
+  uploadedById     String
+  createdCount     Int      @default(0)
+  updatedCount     Int      @default(0)
+  deactivatedCount Int      @default(0)
+  flaggedCount     Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  state      State @relation(fields: [stateCode], references: [code], onDelete: Cascade)
+  uploadedBy User  @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+}

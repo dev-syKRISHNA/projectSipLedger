@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Next.js build outputs
+.next/
+out/
+build/
+
+# Environment variables
+.env
+.env.local
+.env*.local
+
+# Generated Prisma client
+src/generated/prisma/
+
+# Superpowers workflow state
+.superpowers/
+
+# TypeScript & Next.js generated artifacts
+*.tsbuildinfo
+next-env.d.ts
